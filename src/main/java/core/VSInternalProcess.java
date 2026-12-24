@@ -358,15 +358,22 @@ public class VSInternalProcess extends VSAbstractProcess {
      * Gets the a random message outage time.
      *
      * @param durationTime the duration time
+     * @param receiverProcess the process whose loss probability gets averaged
+     *	with the one of this (sending) process. It is null if
+     *	"sim.message.prob.mean" is disabled, then only the probability of
+     *	this process counts.
      *
      * @return the a random message outage time. It will be -1 if the message
      *	will not get lost at all.
      */
     public synchronized long getARandomMessageOutageTime(long durationTime,
             VSInternalProcess receiverProcess) {
-        int percentage = (int) ((getInteger("message.prob.outage") +
-                                 receiverProcess.getInteger(
-                                     "message.prob.outage")) / 2);
+        int percentage = getInteger("message.prob.outage");
+
+        /* No receiver means that the probabilities must not get averaged */
+        if (receiverProcess != null)
+            percentage = (percentage + receiverProcess.getInteger(
+                              "message.prob.outage")) / 2;
 
         /* Check if the message will have an outage or not */
         if (getRandomPercentage() < percentage) {
