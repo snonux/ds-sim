@@ -354,9 +354,16 @@ public class VSInternalProcess extends VSAbstractProcess {
             return minDurationTime;
 
         /* The range can be wider than an int. nextLong excludes its upper
-           bound, so the range is shifted by one to include the maximum. Using
-           max+1 as the bound instead would overflow for Long.MAX_VALUE. */
-        return random.nextLong(minDurationTime - 1, maxDurationTime) + 1;
+           bound, so the bound is max+1 to include the maximum. */
+        if (maxDurationTime < Long.MAX_VALUE)
+            return random.nextLong(minDurationTime, maxDurationTime + 1);
+
+        /* Here max+1 would overflow, so the range is shifted by one instead */
+        if (minDurationTime > Long.MIN_VALUE)
+            return random.nextLong(minDurationTime - 1, maxDurationTime) + 1;
+
+        /* Here min-1 would overflow too, but every long is in the range */
+        return random.nextLong();
     }
 
     /**

@@ -20,7 +20,8 @@ import simulator.VSSimulatorVisualization;
 
 /**
  * Tests that random transmission times cover the whole configured range. The
- * editor accepts any long as a bound, so the range can be wider than an int.
+ * editor accepts any long as a bound, so the range can be wider than an int,
+ * and with a negative minimum even wider than Long.MAX_VALUE.
  */
 class VSTransmissionTimeRangeTest {
     private static final int ROLLS = 10000;
@@ -61,12 +62,25 @@ class VSTransmissionTimeRangeTest {
     }
 
     @Test
+    @DisplayName("The range of all longs gets covered")
+    void coversTheRangeOfAllLongs() {
+        assertCovers(Long.MIN_VALUE, Long.MAX_VALUE);
+    }
+
+    @Test
     @DisplayName("Both bounds are possible transmission times")
     void includesBothBounds() {
         assertAll(
             () -> assertOutcomes(500, 502, 500, 501, 502),
             () -> assertOutcomes(Long.MAX_VALUE - 1, Long.MAX_VALUE,
                                  Long.MAX_VALUE - 1, Long.MAX_VALUE));
+    }
+
+    @Test
+    @DisplayName("The smallest long works as the minimum of a narrow range")
+    void includesBothBoundsFromTheSmallestLong() {
+        assertOutcomes(Long.MIN_VALUE, Long.MIN_VALUE + 1,
+                       Long.MIN_VALUE, Long.MIN_VALUE + 1);
     }
 
     @Test
@@ -80,7 +94,8 @@ class VSTransmissionTimeRangeTest {
     /** The rolls must reach the outer percents of the range, not leave it. */
     private void assertCovers(long min, long max) {
         LongSummaryStatistics rolls = roll(min, max).summaryStatistics();
-        long percent = (max - min) / 100;
+        /* Unsigned, as the width of the range can exceed Long.MAX_VALUE */
+        long percent = Long.divideUnsigned(max - min, 100);
         assertAll(
             () -> assertBetween(min, min + percent, rolls.getMin()),
             () -> assertBetween(max - percent, max, rolls.getMax()));
