@@ -255,9 +255,12 @@ public class VSDefaultPrefs extends VSSerializablePrefs {
      * Fill default longs.
      */
     public void fillDefaultLongs() {
-        /* Simulator prefs */
-        initLong("message.sendingtime.min", 500, "Max transmission time", "ms");
-        initLong("message.sendingtime.max", 2000, "Min transmission time", "ms");
+        /* Simulator prefs. The editors label each value with its description,
+           but VSInternalProcess.getDurationTime reads the keys. So each
+           description has to name the same bound as its key, otherwise users
+           edit the opposite one. */
+        initLong("message.sendingtime.min", 500, "Min transmission time", "ms");
+        initLong("message.sendingtime.max", 2000, "Max transmission time", "ms");
     }
 
     /**
