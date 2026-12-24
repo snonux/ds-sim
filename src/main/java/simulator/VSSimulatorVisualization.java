@@ -16,6 +16,7 @@ import java.awt.image.BufferStrategy;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.LinkedList;
 
@@ -1492,10 +1493,10 @@ public class VSSimulatorVisualization extends Canvas
                 } else {
                     durationTime = sendingProcess.getDurationTime();
 
-                    if (prefs.getBoolean("sim.message.sendingtime.mean")) {
-                        durationTime += receiverProcess.getDurationTime();
-                        durationTime /= 2;
-                    }
+                    if (prefs.getBoolean("sim.message.sendingtime.mean"))
+                        durationTime = getMeanDurationTime(
+                                           durationTime,
+                                           receiverProcess.getDurationTime());
 
                     deliverTime = sendingProcess.getGlobalTime() +
                                   durationTime;
@@ -1528,6 +1529,27 @@ public class VSSimulatorVisualization extends Canvas
                 }
             }
         }
+    }
+
+    /**
+     * Gets the mean of two duration times. It is rounded towards zero, like
+     * (durationTime1 + durationTime2) / 2.
+     *
+     * @param durationTime1 the first duration time
+     * @param durationTime2 the second duration time
+     *
+     * @return the mean duration time
+     */
+    private static long getMeanDurationTime(long durationTime1,
+                                            long durationTime2) {
+        /* The mean always fits into a long, but the sum may not. It would wrap
+           around, so two large durations would get a negative mean, and the
+           message would arrive at once or never. BigInteger divides like a
+           long does, whereas halving both durations before adding them would
+           round differently. */
+        return BigInteger.valueOf(durationTime1)
+               .add(BigInteger.valueOf(durationTime2))
+               .divide(BigInteger.TWO).longValueExact();
     }
 
     /**
