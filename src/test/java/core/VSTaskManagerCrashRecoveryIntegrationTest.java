@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedList;
 import java.util.PriorityQueue;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -28,6 +29,8 @@ import testing.HeadlessLoader;
 
 class VSTaskManagerCrashRecoveryIntegrationTest {
     private static final long ADVANCE_STEP_MS = 1L;
+    /** Only a bound for failures: a paused driver checks its stop flag every 100ms. */
+    private static final long DRIVER_EXIT_TIMEOUT_MS = 5000L;
     private static final String RAFT_REPLAY = "saved-simulations/raft.dat";
 
     private VSSimulator simulatorToStop;
@@ -251,8 +254,66 @@ class VSTaskManagerCrashRecoveryIntegrationTest {
         assertTrue(process1.isCrashed(), "process 1 should crash after process 0 recovers");
     }
 
+    @Test
+    @DisplayName("Manual ticks never share a loaded replay with its background driver")
+    void manualTicksRunWithoutBackgroundDriver() throws Exception {
+        HeadlessLoader.LoadedSimulation loaded =
+            HeadlessLoader.load(RAFT_REPLAY, prefs.VSDefaultPrefs.init());
+        loadedSimulatorToStop = loaded.getSimulator();
+        VSSimulatorVisualization visualization = loaded.getVisualization();
+        Thread driver = getBackgroundDriver(loadedSimulatorToStop);
+        assertTrue(driver.isAlive(), "loading a replay should start its background driver");
+
+        // Sample from inside the first tick: a driver that is only gone
+        // afterwards could already have raced it.
+        AtomicReference<Boolean> aliveDuringTick = new AtomicReference<>();
+        visualization.getTaskManager().addTask(new VSTask(
+            0, visualization.getProcess(0), new VSProcessRecoverEvent() {
+                @Override
+                public void onStart() {
+                    aliveDuringTick.set(driver.isAlive());
+                }
+            }, VSTask.GLOBAL));
+        runUntil(visualization, 1);
+
+        assertEquals(false, aliveDuringTick.get(),
+                     "background driver should have exited before the first manual tick");
+    }
+
+    private Thread getBackgroundDriver(VSSimulator simulator) throws Exception {
+        Field field = VSSimulator.class.getDeclaredField("thread");
+        field.setAccessible(true);
+        return (Thread) field.get(simulator);
+    }
+
+    /**
+     * Makes the test thread the only one ticking the visualization. A loaded
+     * simulator comes with a background driver parked on isPaused, and clearing
+     * that flag for the manual ticks would release the driver as well. Without
+     * play() its start time is still 0, so it would spin through a step as long
+     * as the Unix epoch on the shared clock, or deadlock with the manual ticks
+     * on the process locks. So it has to exit while the simulation is paused.
+     */
+    private void stopBackgroundDriver(VSSimulatorVisualization visualization)
+    throws Exception {
+        visualization.stopThread();
+
+        // SimulationBuilder swaps in a new visualization after the driver has
+        // started, so a built simulator's driver stays parked on the discarded
+        // one: it never ticks this visualization and would never be joined.
+        if (loadedSimulatorToStop == null
+                || loadedSimulatorToStop.getSimulatorCanvas() != visualization) {
+            return;
+        }
+
+        Thread driver = getBackgroundDriver(loadedSimulatorToStop);
+        driver.join(DRIVER_EXIT_TIMEOUT_MS);
+        assertFalse(driver.isAlive(), "background driver should exit before manual ticks");
+    }
+
     private void runUntil(VSSimulatorVisualization visualization, long targetTime)
     throws Exception {
+        stopBackgroundDriver(visualization);
         setBooleanField(visualization, "isPaused", false);
         setBooleanField(visualization, "hasFinished", false);
         setDoubleField(visualization, "clockSpeed", 1.0d);
