@@ -498,6 +498,11 @@ public class VSSimulatorVisualization extends Canvas
         if (this.processes == null) {
             this.processes = new ArrayList<VSInternalProcess>();
 
+            /* A process rolls its random crash time within the until time as
+               soon as it gets created, so updateFromPrefs below would set the
+               until time too late */
+            updateUntilTime();
+
             numProcesses = prefs.getInteger("sim.process.num");
             for (int i = 0; i < numProcesses; ++i)
                 processes.add(createProcess(i));
@@ -1600,7 +1605,7 @@ public class VSSimulatorVisualization extends Canvas
      * have been saved.
      */
     public void updateFromPrefs() {
-        untilTime = prefs.getInteger("sim.seconds") * 1000;
+        updateUntilTime();
         clockSpeed = prefs.getFloat("sim.clock.speed");
 
         secondsSpaceing = (int) (untilTime / 15000);
@@ -1612,6 +1617,15 @@ public class VSSimulatorVisualization extends Canvas
             threadSleep = 1;
 
         recalcOnChange();
+    }
+
+    /**
+     * Updates the until time from the prefs. This is separate from
+     * updateFromPrefs, because the processes need the until time as soon as
+     * they get created.
+     */
+    private void updateUntilTime() {
+        untilTime = prefs.getInteger("sim.seconds") * 1000;
     }
 
     /**
