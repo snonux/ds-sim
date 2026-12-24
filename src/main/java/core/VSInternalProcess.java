@@ -339,7 +339,10 @@ public class VSInternalProcess extends VSAbstractProcess {
         this.globalTime = globalTime >= 0 ? globalTime : 0;
     }
 
-    /* Gets the duration time of a message to send.
+    /**
+     * Gets a random duration time of a message to send. All times from the
+     * minimum to the maximum transmission time, both included, are equally
+     * likely. It is always the minimum if the maximum is not above it.
      *
      * @return the duration time
      */
@@ -350,13 +353,10 @@ public class VSInternalProcess extends VSAbstractProcess {
         if (maxDurationTime <= minDurationTime)
             return minDurationTime;
 
-        final int diff = (int) (maxDurationTime - minDurationTime);
-
-        /* Integer overflow */
-        if (diff <= 0)
-            return minDurationTime;
-
-        return minDurationTime + random.nextInt(diff+1);
+        /* The range can be wider than an int. nextLong excludes its upper
+           bound, so the range is shifted by one to include the maximum. Using
+           max+1 as the bound instead would overflow for Long.MAX_VALUE. */
+        return random.nextLong(minDurationTime - 1, maxDurationTime) + 1;
     }
 
     /**
