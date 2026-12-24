@@ -24,7 +24,8 @@ class VSMessageLossTest {
     private static final String LOSS_PROBABILITY = "message.prob.outage";
 
     /* A message gets lost if the roll is below the loss probability. The roll
-       is fixed, because a random one may even survive a probability of 100%. */
+       is fixed, because with a random one a mean of 50% or 51% would lose the
+       message only sometimes. */
     private static final int LOSS_ROLL = 50;
 
     private VSPrefs prefs;

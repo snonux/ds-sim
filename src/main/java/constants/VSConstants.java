@@ -17,8 +17,11 @@ public final class VSConstants {
     public static final int MAX_PROCESSES = 6;
     public static final int DEFAULT_PROCESSES = 3;
     
-    /** Percentage calculation */
-    public static final int PERCENTAGE_RANGE = 101;
+    /** Percentage calculation: The number of outcomes of a random percentage.
+     * These are 0..99, because a roll of 100 would not be below a probability
+     * of 100%.
+     */
+    public static final int PERCENTAGE_RANGE = 100;
     
     /** Message timing constants (in milliseconds) */
     public static final long DEFAULT_MIN_MESSAGE_TIME = 500;

@@ -207,10 +207,14 @@ public class VSInternalProcess extends VSAbstractProcess {
     }
 
     /**
-     * Generates a random percentage value between 0 and 100 (inclusive).
+     * Generates a random percentage value between 0 and 99 (inclusive).
      * Uses this process's dedicated random number generator to ensure
      * reproducible results for a given random seed.
-     * 
+     *
+     * <p>All 100 outcomes are equally likely. Check a probability using
+     * {@code getRandomPercentage() < probability}, which is never true at 0%
+     * and always true at 100%.</p>
+     *
      * <p>This method is commonly used for:</p>
      * <ul>
      *   <li>Probabilistic event triggering</li>
@@ -218,11 +222,12 @@ public class VSInternalProcess extends VSAbstractProcess {
      *   <li>Message loss simulation</li>
      * </ul>
      *
-     * @return a random integer between 0 and 100 inclusive
+     * @return a random integer between 0 and 99 inclusive
      * @see utils.VSRandom
      */
     public synchronized int getRandomPercentage() {
-        return random.nextInt() % constants.VSConstants.PERCENTAGE_RANGE;
+        /* Not nextInt() % range, which is negative for Integer.MIN_VALUE */
+        return random.nextInt(constants.VSConstants.PERCENTAGE_RANGE);
     }
 
     /**

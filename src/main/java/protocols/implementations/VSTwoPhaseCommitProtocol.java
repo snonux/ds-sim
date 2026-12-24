@@ -165,7 +165,9 @@ public class VSTwoPhaseCommitProtocol extends VSAbstractProtocol {
         if (recvMessage.getBoolean("wantVote")) {
             if (!voteSent) {
                 voteSent = true;
-                myVote = process.getRandomPercentage() <= getInteger("ackProb");
+                /* The random percentage is 0..99. Using <= would allow a
+                   commit at 0% and never an abort at 99%. */
+                myVote = process.getRandomPercentage() < getInteger("ackProb");
             }
 
             VSMessage message = new VSMessage();

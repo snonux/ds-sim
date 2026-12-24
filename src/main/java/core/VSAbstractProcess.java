@@ -263,13 +263,16 @@ public abstract class VSAbstractProcess extends VSSerializablePrefs {
     }
 
     /**
-     * Creates a random percentage 0..100 using the process' own pseudo
-     * random number generator object of the VSRandom class.
+     * Creates a random percentage 0..99 using the process' own pseudo
+     * random number generator object of the VSRandom class. All 100 outcomes
+     * are equally likely, so {@code getRandomPercentage() < probability} is
+     * never true at 0% and always true at 100%.
      *
-     * @return A random percentage 0..100.
+     * @return A random percentage 0..99.
      */
     public synchronized int getRandomPercentage() {
-        return random.nextInt() % 101;
+        /* Not nextInt() % range, which is negative for Integer.MIN_VALUE */
+        return random.nextInt(constants.VSConstants.PERCENTAGE_RANGE);
     }
 
     /**
